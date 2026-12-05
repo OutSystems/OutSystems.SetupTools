@@ -2,3 +2,4 @@
 Release/
 _*.Tests.ps1
 .vscode/
+coverage.xml

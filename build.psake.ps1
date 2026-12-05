@@ -386,40 +386,40 @@ Task Test -depends Build -requiredVariables TestRootDir, ModuleName, CodeCoverag
         return
     }
 
-    Import-Module Pester
+    Import-Module Pester -MinimumVersion 6.0.0
 
     try {
         Microsoft.PowerShell.Management\Push-Location -LiteralPath $TestRootDir
 
+        $configuration = New-PesterConfiguration
+        $configuration.Run.Path = $TestRootDir
+        $configuration.Run.PassThru = $true
+        $configuration.Output.Verbosity = if ($VerbosePreference -eq 'Continue') { 'Detailed' } else { 'Normal' }
+
         if ($TestOutputFile) {
-            $testing = @{
-                OutputFile   = $TestOutputFile
-                OutputFormat = $TestOutputFormat
-                PassThru     = $true
-                Verbose      = $VerbosePreference
-            }
-        }
-        else {
-            $testing = @{
-                PassThru     = $true
-                Verbose      = $VerbosePreference
-            }
+            $configuration.TestResult.Enabled = $true
+            $configuration.TestResult.OutputPath = $TestOutputFile
+            $configuration.TestResult.OutputFormat = $TestOutputFormat
         }
 
         # To control the Pester code coverage, a boolean $CodeCoverageEnabled is used.
         if ($CodeCoverageEnabled) {
-            $testing.CodeCoverage = $CodeCoverageFiles
+            $configuration.CodeCoverage.Enabled = $true
+            $configuration.CodeCoverage.Path = $CodeCoverageFiles
+            $configuration.CodeCoverage.OutputPath = Join-Path $TestRootDir 'coverage.xml'
         }
 
-        $testResult = Invoke-Pester @testing
+        $testResult = Invoke-Pester -Configuration $configuration
 
+        # FailedCount stays at 0 when a test file does not load, or when a BeforeAll or an AfterAll
+        # throws, so it cannot be the only gate. Result covers those as well.
         Assert -conditionToCheck (
-            $testResult.FailedCount -eq 0
-        ) -failureMessage "One or more Pester tests failed, build cannot continue."
+            'Passed' -eq $testResult.Result
+        ) -failureMessage "Pester run result was '$($testResult.Result)', with $($testResult.FailedCount) failed tests. Build cannot continue."
 
         if ($CodeCoverageEnabled) {
-            $testCoverage = [int]($testResult.CodeCoverage.NumberOfCommandsExecuted /
-                                  $testResult.CodeCoverage.NumberOfCommandsAnalyzed * 100)
+            $testCoverage = [int]($testResult.CodeCoverage.CommandsExecutedCount /
+                                  $testResult.CodeCoverage.CommandsAnalyzedCount * 100)
             "Pester code coverage on specified files: ${testCoverage}%"
         }
     }
