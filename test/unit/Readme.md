@@ -1,28 +1,43 @@
 # Requirements
 
-Validate if you have `Pester` version 4.10.1 at least to run the tests
+The tests need `Pester` 6.0.0 or later.
 
 ```
 Get-Module Pester -ListAvailable
 ```
 
-By default `Powershell` comes with 3.4.0 but we need at least 4.10.1 for some of our tests otherwise they will fail.
-
+By default `Windows PowerShell` comes with 3.4.0, so install a current `Pester` next to it. The
+`-SkipPublisherCheck` is needed because the version that ships with Windows is signed by Microsoft
+and the one on the gallery is not.
 
 ```
-Install-Module Pester -RequiredVersion 4.10.1
+Install-Module Pester -MinimumVersion 6.0.0 -Scope CurrentUser -Force -SkipPublisherCheck
 ```
 
 ------
 
 # How to run tests
 
-To execute tests, we need to use `Invoke-Pester` with the test file and the `-PassThru` option.
+To execute tests, we need to use `Invoke-Pester` with the test file.
 
 For example:
 
 ```
-Invoke-Pester .\Install-OSServer.Tests.ps1 -PassThru
+Invoke-Pester .\Install-OSServer.Tests.ps1
+```
+
+`Invoke-Pester` writes the result object only when asked for it, so add `-PassThru` when you want to
+inspect the result in the console:
+
+```
+$result = Invoke-Pester .\Install-OSServer.Tests.ps1 -PassThru
+$result.Result
+```
+
+To run a single test, filter by its name:
+
+```
+Invoke-Pester .\Install-OSServer.Tests.ps1 -FullNameFilter '*Should not throw*'
 ```
 
 # Cleanup
