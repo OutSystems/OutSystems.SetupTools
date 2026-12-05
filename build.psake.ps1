@@ -411,8 +411,9 @@ Task Test -depends Build -requiredVariables TestRootDir, ModuleName, CodeCoverag
 
         $testResult = Invoke-Pester -Configuration $configuration
 
-        # FailedCount stays at 0 when a test file does not load, or when a BeforeAll or an AfterAll
-        # throws, so it cannot be the only gate. Result covers those as well.
+        # FailedCount stays at 0 when a test file does not load, and when an AfterAll throws, so
+        # it cannot be the only gate. Result covers both. A BeforeAll that throws does raise
+        # FailedCount, because the tests it blocked are reported as failed.
         Assert -conditionToCheck (
             'Passed' -eq $testResult.Result
         ) -failureMessage "Pester run result was '$($testResult.Result)', with $($testResult.FailedCount) failed tests. Build cannot continue."
